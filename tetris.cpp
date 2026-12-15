@@ -1,3 +1,4 @@
+// Roll number: bscs26032
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
