@@ -1,8 +1,8 @@
 # CS26B Tetris Project
 
-**Name:**
+**Name:** Muhammad Moaz Zubair
 
-**Roll Number:**
+**Roll Number:** bscs26032
 
 **Deadline:** 16 December 2026
 
@@ -122,20 +122,28 @@ will lose these marks.
 
 ---
 
-## My Project (fill this in)
+# CS26 - Tetris
 
-**How to use my program (controls):**
+- **Roll Number:** bscs26032
+- **Email:** bscs26032@itu.edu.pk
 
-- 
+## Features
+- Classic 10x20 grid with all 7 Tetromino shapes (`I, O, T, S, Z, J, L`) and colors
+- Piece rotation with collision detection (`is_valid`)
+- Line clearing, dynamic scoring (+10 per locked piece + line clear bonus), and level progression
+- Side panel with `NEXT` piece preview, `SCORE`, and `LEVEL` pixel digits
+- Ghost piece preview, Pause (`P`), Restart (`R`), and Game Over detection
 
-**Features that work:**
+## Controls
+- **Left / Right Arrow** (or `A` / `D`): Move piece
+- **Up Arrow** (or `W`): Rotate piece
+- **Down Arrow** (or `S`): Soft drop
+- **Space**: Hard drop
+- **P**: Pause / Resume
+- **R**: Restart game
+- **Q / Esc**: Quit
 
-- 
-
-**Extra features (bonus):**
-
-- 
-
-**Known problems / things that do not work:**
-
-- 
+## Build & Run
+```bash
+g++ tetris.cpp helper.cpp -o tetris_app.exe -IC:/raylib/include -LC:/raylib/lib -lraylib -lopengl32 -lgdi32 -lwinmm
+./tetris_app.exe

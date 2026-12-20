@@ -93,6 +93,8 @@ int cur_y = 0;
 int score = 0;
 int lines_cleared = 0;
 int level = 1;
+bool paused = false;
+bool game_over = false;
 
 void clear_screen(unsigned char r, unsigned char g, unsigned char b) {
     int y = 0;
@@ -138,6 +140,17 @@ void draw_block_at_px(int px, int py, int size, int color_id) {
     draw_rect(px + 2, py + 2, size - 6, 3, hr, hg, hb);
 }
 
+void draw_ghost_cell(int row, int col, int color_id) {
+    if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
+    int px = col * CELL_SIZE;
+    int py = row * CELL_SIZE;
+    unsigned char r = COLORS[color_id][0] / 3;
+    unsigned char g = COLORS[color_id][1] / 3;
+    unsigned char b = COLORS[color_id][2] / 3;
+    draw_rect(px + 2, py + 2, CELL_SIZE - 4, CELL_SIZE - 4, r, g, b);
+    draw_rect(px + 5, py + 5, CELL_SIZE - 10, CELL_SIZE - 10, 18, 18, 26);
+}
+
 void draw_cell(int row, int col, int color_id) {
     if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
     draw_block_at_px(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, color_id);
@@ -179,33 +192,30 @@ void draw_number(int num, int x, int y, int scale, unsigned char r, unsigned cha
     }
 }
 
-// Draw clean pixel labels on side panel: "NEXT", "SCORE", "LEVEL"
 void draw_side_labels() {
     int sx = 320;
     unsigned char lr = 180, lg = 190, lb = 220;
 
     // NEXT (y = 25)
-    // N
     draw_rect(sx, 25, 3, 15, lr, lg, lb);
     draw_rect(sx + 3, 28, 3, 4, lr, lg, lb);
     draw_rect(sx + 6, 32, 3, 4, lr, lg, lb);
     draw_rect(sx + 9, 25, 3, 15, lr, lg, lb);
-    // E
+
     draw_rect(sx + 16, 25, 3, 15, lr, lg, lb);
     draw_rect(sx + 16, 25, 10, 3, lr, lg, lb);
     draw_rect(sx + 16, 31, 8, 3, lr, lg, lb);
     draw_rect(sx + 16, 37, 10, 3, lr, lg, lb);
-    // X
+
     draw_rect(sx + 30, 25, 3, 5, lr, lg, lb);
     draw_rect(sx + 39, 25, 3, 5, lr, lg, lb);
     draw_rect(sx + 33, 30, 6, 5, lr, lg, lb);
     draw_rect(sx + 30, 35, 3, 5, lr, lg, lb);
     draw_rect(sx + 39, 35, 3, 5, lr, lg, lb);
-    // T
+
     draw_rect(sx + 46, 25, 12, 3, lr, lg, lb);
     draw_rect(sx + 50, 25, 4, 15, lr, lg, lb);
 
-    // Next piece preview box
     draw_rect(318, 50, 114, 100, 22, 22, 34);
     int r = 0;
     while (r < 4) {
@@ -220,28 +230,27 @@ void draw_side_labels() {
     }
 
     // SCORE (y = 185)
-    // S
     draw_rect(sx, 185, 10, 3, lr, lg, lb);
     draw_rect(sx, 185, 3, 8, lr, lg, lb);
     draw_rect(sx, 191, 10, 3, lr, lg, lb);
     draw_rect(sx + 7, 191, 3, 9, lr, lg, lb);
     draw_rect(sx, 197, 10, 3, lr, lg, lb);
-    // C
+
     draw_rect(sx + 14, 185, 10, 3, lr, lg, lb);
     draw_rect(sx + 14, 185, 3, 15, lr, lg, lb);
     draw_rect(sx + 14, 197, 10, 3, lr, lg, lb);
-    // O
+
     draw_rect(sx + 28, 185, 10, 3, lr, lg, lb);
     draw_rect(sx + 28, 185, 3, 15, lr, lg, lb);
     draw_rect(sx + 35, 185, 3, 15, lr, lg, lb);
     draw_rect(sx + 28, 197, 10, 3, lr, lg, lb);
-    // R
+
     draw_rect(sx + 42, 185, 10, 3, lr, lg, lb);
     draw_rect(sx + 42, 185, 3, 15, lr, lg, lb);
     draw_rect(sx + 49, 185, 3, 8, lr, lg, lb);
     draw_rect(sx + 42, 191, 10, 3, lr, lg, lb);
     draw_rect(sx + 47, 194, 4, 6, lr, lg, lb);
-    // E
+
     draw_rect(sx + 56, 185, 10, 3, lr, lg, lb);
     draw_rect(sx + 56, 185, 3, 15, lr, lg, lb);
     draw_rect(sx + 56, 191, 8, 3, lr, lg, lb);
@@ -250,28 +259,44 @@ void draw_side_labels() {
     draw_number(score, sx, 210, 4, 240, 240, 80);
 
     // LEVEL (y = 270)
-    // L
     draw_rect(sx, 270, 3, 15, lr, lg, lb);
     draw_rect(sx, 282, 10, 3, lr, lg, lb);
-    // E
+
     draw_rect(sx + 14, 270, 10, 3, lr, lg, lb);
     draw_rect(sx + 14, 270, 3, 15, lr, lg, lb);
     draw_rect(sx + 14, 276, 8, 3, lr, lg, lb);
     draw_rect(sx + 14, 282, 10, 3, lr, lg, lb);
-    // V
+
     draw_rect(sx + 28, 270, 3, 11, lr, lg, lb);
     draw_rect(sx + 35, 270, 3, 11, lr, lg, lb);
     draw_rect(sx + 31, 281, 4, 4, lr, lg, lb);
-    // E
+
     draw_rect(sx + 42, 270, 10, 3, lr, lg, lb);
     draw_rect(sx + 42, 270, 3, 15, lr, lg, lb);
     draw_rect(sx + 42, 276, 8, 3, lr, lg, lb);
     draw_rect(sx + 42, 282, 10, 3, lr, lg, lb);
-    // L
+
     draw_rect(sx + 56, 270, 3, 15, lr, lg, lb);
     draw_rect(sx + 56, 282, 10, 3, lr, lg, lb);
 
     draw_number(level, sx, 295, 4, 80, 240, 160);
+
+    // Status indicators
+    if (paused) {
+        draw_rect(sx, 380, 105, 36, 200, 160, 40);
+        draw_rect(sx + 3, 383, 99, 30, 35, 35, 50);
+        draw_rect(sx + 42, 390, 6, 16, 240, 220, 80);
+        draw_rect(sx + 56, 390, 6, 16, 240, 220, 80);
+    }
+    if (game_over) {
+        draw_rect(sx, 380, 105, 36, 220, 50, 50);
+        draw_rect(sx + 3, 383, 99, 30, 45, 18, 22);
+        draw_rect(sx + 42, 390, 6, 6, 255, 90, 90);
+        draw_rect(sx + 54, 390, 6, 6, 255, 90, 90);
+        draw_rect(sx + 48, 396, 6, 6, 255, 90, 90);
+        draw_rect(sx + 42, 402, 6, 6, 255, 90, 90);
+        draw_rect(sx + 54, 402, 6, 6, 255, 90, 90);
+    }
 }
 
 bool is_valid(int piece[4][4], int test_x, int test_y) {
@@ -310,6 +335,28 @@ void spawn_piece() {
         }
         r++;
     }
+    if (!is_valid(cur_piece, cur_x, cur_y)) {
+        game_over = true;
+    }
+}
+
+void reset_game() {
+    int r = 0;
+    while (r < ROWS) {
+        int c = 0;
+        while (c < COLS) {
+            board[r][c] = 0;
+            c++;
+        }
+        r++;
+    }
+    score = 0;
+    lines_cleared = 0;
+    level = 1;
+    paused = false;
+    game_over = false;
+    next_type = rand() % 7;
+    spawn_piece();
 }
 
 void clear_lines() {
@@ -405,6 +452,14 @@ void rotate_piece() {
     }
 }
 
+int get_ghost_y() {
+    int gy = cur_y;
+    while (is_valid(cur_piece, cur_x, gy + 1)) {
+        gy++;
+    }
+    return gy;
+}
+
 void draw_board() {
     clear_screen(20, 20, 30);
     draw_rect(COLS * CELL_SIZE, 0, 150, ROWS * CELL_SIZE, 35, 35, 50);
@@ -424,6 +479,21 @@ void draw_board() {
             c++;
         }
         r++;
+    }
+
+    if (!game_over) {
+        int gy = get_ghost_y();
+        r = 0;
+        while (r < 4) {
+            int c = 0;
+            while (c < 4) {
+                if (cur_piece[r][c] != 0) {
+                    draw_ghost_cell(gy + r, cur_x + c, cur_piece[r][c]);
+                }
+                c++;
+            }
+            r++;
+        }
     }
 
     r = 0;
@@ -457,44 +527,55 @@ int main() {
         if (is_key_pressed('Q') || is_key_pressed(256)) {
             close_display();
         }
-        if (is_key_pressed(263) || is_key_pressed('A')) {
-            if (is_valid(cur_piece, cur_x - 1, cur_y)) cur_x--;
+        if (is_key_pressed('R')) {
+            reset_game();
+            last_fall = now;
         }
-        if (is_key_pressed(262) || is_key_pressed('D')) {
-            if (is_valid(cur_piece, cur_x + 1, cur_y)) cur_x++;
-        }
-        if (is_key_pressed(265) || is_key_pressed('W')) {
-            rotate_piece();
-        }
-        if (is_key_down(264) || is_key_down('S')) {
-            if (now - last_soft_drop >= 0.05) {
-                if (is_valid(cur_piece, cur_x, cur_y + 1)) {
-                    cur_y++;
-                    last_fall = now;
-                }
-                last_soft_drop = now;
-            }
-        }
-        if (is_key_pressed(32)) {
-            while (is_valid(cur_piece, cur_x, cur_y + 1)) {
-                cur_y++;
-            }
-            lock_piece();
-            spawn_piece();
+        if (is_key_pressed('P') && !game_over) {
+            paused = !paused;
             last_fall = now;
         }
 
-        double fall_delay = 0.5 - (level - 1) * 0.05;
-        if (fall_delay < 0.1) fall_delay = 0.1;
-
-        if (now - last_fall >= fall_delay) {
-            if (is_valid(cur_piece, cur_x, cur_y + 1)) {
-                cur_y++;
-            } else {
+        if (!paused && !game_over) {
+            if (is_key_pressed(263) || is_key_pressed('A')) {
+                if (is_valid(cur_piece, cur_x - 1, cur_y)) cur_x--;
+            }
+            if (is_key_pressed(262) || is_key_pressed('D')) {
+                if (is_valid(cur_piece, cur_x + 1, cur_y)) cur_x++;
+            }
+            if (is_key_pressed(265) || is_key_pressed('W')) {
+                rotate_piece();
+            }
+            if (is_key_down(264) || is_key_down('S')) {
+                if (now - last_soft_drop >= 0.05) {
+                    if (is_valid(cur_piece, cur_x, cur_y + 1)) {
+                        cur_y++;
+                        last_fall = now;
+                    }
+                    last_soft_drop = now;
+                }
+            }
+            if (is_key_pressed(32)) {
+                while (is_valid(cur_piece, cur_x, cur_y + 1)) {
+                    cur_y++;
+                }
                 lock_piece();
                 spawn_piece();
+                last_fall = now;
             }
-            last_fall = now;
+
+            double fall_delay = 0.5 - (level - 1) * 0.05;
+            if (fall_delay < 0.1) fall_delay = 0.1;
+
+            if (now - last_fall >= fall_delay) {
+                if (is_valid(cur_piece, cur_x, cur_y + 1)) {
+                    cur_y++;
+                } else {
+                    lock_piece();
+                    spawn_piece();
+                }
+                last_fall = now;
+            }
         }
 
         draw_board();
