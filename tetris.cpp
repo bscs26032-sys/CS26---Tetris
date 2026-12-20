@@ -70,8 +70,23 @@ const unsigned char COLORS[8][3] = {
     {240, 160, 0}
 };
 
+// 5x3 bitmaps for digits 0-9
+const int DIGITS[10][5][3] = {
+    {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}}, // 0
+    {{0,1,0},{1,1,0},{0,1,0},{0,1,0},{1,1,1}}, // 1
+    {{1,1,1},{0,0,1},{1,1,1},{1,0,0},{1,1,1}}, // 2
+    {{1,1,1},{0,0,1},{1,1,1},{0,0,1},{1,1,1}}, // 3
+    {{1,0,1},{1,0,1},{1,1,1},{0,0,1},{0,0,1}}, // 4
+    {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}}, // 5
+    {{1,1,1},{1,0,0},{1,1,1},{1,0,1},{1,1,1}}, // 6
+    {{1,1,1},{0,0,1},{0,0,1},{0,0,1},{0,0,1}}, // 7
+    {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,1,1}}, // 8
+    {{1,1,1},{1,0,1},{1,1,1},{0,0,1},{1,1,1}}  // 9
+};
+
 int cur_piece[4][4];
 int cur_type = 0;
+int next_type = 0;
 int cur_x = 3;
 int cur_y = 0;
 
@@ -110,20 +125,153 @@ void draw_rect(int start_x, int start_y, int width, int height,
     }
 }
 
-void draw_cell(int row, int col, int color_id) {
-    if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
-    int px = col * CELL_SIZE;
-    int py = row * CELL_SIZE;
+void draw_block_at_px(int px, int py, int size, int color_id) {
     unsigned char r = COLORS[color_id][0];
     unsigned char g = COLORS[color_id][1];
     unsigned char b = COLORS[color_id][2];
 
-    draw_rect(px + 1, py + 1, CELL_SIZE - 2, CELL_SIZE - 2, r, g, b);
+    draw_rect(px + 1, py + 1, size - 2, size - 2, r, g, b);
 
     unsigned char hr = (r + 60 > 255) ? 255 : r + 60;
     unsigned char hg = (g + 60 > 255) ? 255 : g + 60;
     unsigned char hb = (b + 60 > 255) ? 255 : b + 60;
-    draw_rect(px + 2, py + 2, CELL_SIZE - 6, 3, hr, hg, hb);
+    draw_rect(px + 2, py + 2, size - 6, 3, hr, hg, hb);
+}
+
+void draw_cell(int row, int col, int color_id) {
+    if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return;
+    draw_block_at_px(col * CELL_SIZE, row * CELL_SIZE, CELL_SIZE, color_id);
+}
+
+void draw_digit(int d, int x, int y, int scale, unsigned char r, unsigned char g, unsigned char b) {
+    if (d < 0 || d > 9) return;
+    int row = 0;
+    while (row < 5) {
+        int col = 0;
+        while (col < 3) {
+            if (DIGITS[d][row][col] == 1) {
+                draw_rect(x + col * scale, y + row * scale, scale, scale, r, g, b);
+            }
+            col++;
+        }
+        row++;
+    }
+}
+
+void draw_number(int num, int x, int y, int scale, unsigned char r, unsigned char g, unsigned char b) {
+    if (num == 0) {
+        draw_digit(0, x, y, scale, r, g, b);
+        return;
+    }
+    int temp = num;
+    int count = 0;
+    while (temp > 0) {
+        count++;
+        temp /= 10;
+    }
+    int pos = count - 1;
+    temp = num;
+    while (temp > 0) {
+        int d = temp % 10;
+        draw_digit(d, x + pos * (4 * scale), y, scale, r, g, b);
+        temp /= 10;
+        pos--;
+    }
+}
+
+// Draw clean pixel labels on side panel: "NEXT", "SCORE", "LEVEL"
+void draw_side_labels() {
+    int sx = 320;
+    unsigned char lr = 180, lg = 190, lb = 220;
+
+    // NEXT (y = 25)
+    // N
+    draw_rect(sx, 25, 3, 15, lr, lg, lb);
+    draw_rect(sx + 3, 28, 3, 4, lr, lg, lb);
+    draw_rect(sx + 6, 32, 3, 4, lr, lg, lb);
+    draw_rect(sx + 9, 25, 3, 15, lr, lg, lb);
+    // E
+    draw_rect(sx + 16, 25, 3, 15, lr, lg, lb);
+    draw_rect(sx + 16, 25, 10, 3, lr, lg, lb);
+    draw_rect(sx + 16, 31, 8, 3, lr, lg, lb);
+    draw_rect(sx + 16, 37, 10, 3, lr, lg, lb);
+    // X
+    draw_rect(sx + 30, 25, 3, 5, lr, lg, lb);
+    draw_rect(sx + 39, 25, 3, 5, lr, lg, lb);
+    draw_rect(sx + 33, 30, 6, 5, lr, lg, lb);
+    draw_rect(sx + 30, 35, 3, 5, lr, lg, lb);
+    draw_rect(sx + 39, 35, 3, 5, lr, lg, lb);
+    // T
+    draw_rect(sx + 46, 25, 12, 3, lr, lg, lb);
+    draw_rect(sx + 50, 25, 4, 15, lr, lg, lb);
+
+    // Next piece preview box
+    draw_rect(318, 50, 114, 100, 22, 22, 34);
+    int r = 0;
+    while (r < 4) {
+        int c = 0;
+        while (c < 4) {
+            if (SHAPES[next_type][r][c] != 0) {
+                draw_block_at_px(328 + c * 24, 58 + r * 24, 24, SHAPES[next_type][r][c]);
+            }
+            c++;
+        }
+        r++;
+    }
+
+    // SCORE (y = 185)
+    // S
+    draw_rect(sx, 185, 10, 3, lr, lg, lb);
+    draw_rect(sx, 185, 3, 8, lr, lg, lb);
+    draw_rect(sx, 191, 10, 3, lr, lg, lb);
+    draw_rect(sx + 7, 191, 3, 9, lr, lg, lb);
+    draw_rect(sx, 197, 10, 3, lr, lg, lb);
+    // C
+    draw_rect(sx + 14, 185, 10, 3, lr, lg, lb);
+    draw_rect(sx + 14, 185, 3, 15, lr, lg, lb);
+    draw_rect(sx + 14, 197, 10, 3, lr, lg, lb);
+    // O
+    draw_rect(sx + 28, 185, 10, 3, lr, lg, lb);
+    draw_rect(sx + 28, 185, 3, 15, lr, lg, lb);
+    draw_rect(sx + 35, 185, 3, 15, lr, lg, lb);
+    draw_rect(sx + 28, 197, 10, 3, lr, lg, lb);
+    // R
+    draw_rect(sx + 42, 185, 10, 3, lr, lg, lb);
+    draw_rect(sx + 42, 185, 3, 15, lr, lg, lb);
+    draw_rect(sx + 49, 185, 3, 8, lr, lg, lb);
+    draw_rect(sx + 42, 191, 10, 3, lr, lg, lb);
+    draw_rect(sx + 47, 194, 4, 6, lr, lg, lb);
+    // E
+    draw_rect(sx + 56, 185, 10, 3, lr, lg, lb);
+    draw_rect(sx + 56, 185, 3, 15, lr, lg, lb);
+    draw_rect(sx + 56, 191, 8, 3, lr, lg, lb);
+    draw_rect(sx + 56, 197, 10, 3, lr, lg, lb);
+
+    draw_number(score, sx, 210, 4, 240, 240, 80);
+
+    // LEVEL (y = 270)
+    // L
+    draw_rect(sx, 270, 3, 15, lr, lg, lb);
+    draw_rect(sx, 282, 10, 3, lr, lg, lb);
+    // E
+    draw_rect(sx + 14, 270, 10, 3, lr, lg, lb);
+    draw_rect(sx + 14, 270, 3, 15, lr, lg, lb);
+    draw_rect(sx + 14, 276, 8, 3, lr, lg, lb);
+    draw_rect(sx + 14, 282, 10, 3, lr, lg, lb);
+    // V
+    draw_rect(sx + 28, 270, 3, 11, lr, lg, lb);
+    draw_rect(sx + 35, 270, 3, 11, lr, lg, lb);
+    draw_rect(sx + 31, 281, 4, 4, lr, lg, lb);
+    // E
+    draw_rect(sx + 42, 270, 10, 3, lr, lg, lb);
+    draw_rect(sx + 42, 270, 3, 15, lr, lg, lb);
+    draw_rect(sx + 42, 276, 8, 3, lr, lg, lb);
+    draw_rect(sx + 42, 282, 10, 3, lr, lg, lb);
+    // L
+    draw_rect(sx + 56, 270, 3, 15, lr, lg, lb);
+    draw_rect(sx + 56, 282, 10, 3, lr, lg, lb);
+
+    draw_number(level, sx, 295, 4, 80, 240, 160);
 }
 
 bool is_valid(int piece[4][4], int test_x, int test_y) {
@@ -149,7 +297,8 @@ bool is_valid(int piece[4][4], int test_x, int test_y) {
 }
 
 void spawn_piece() {
-    cur_type = rand() % 7;
+    cur_type = next_type;
+    next_type = rand() % 7;
     cur_x = 3;
     cur_y = 0;
     int r = 0;
@@ -207,11 +356,11 @@ void clear_lines() {
         score += pts * level;
         lines_cleared += cleared_now;
         level = 1 + (lines_cleared / 5);
-        cout << "Lines: " << lines_cleared << " | Score: " << score << " | Level: " << level << endl;
     }
 }
 
 void lock_piece() {
+    score += 10; // Har piece lock hone par +10 score!
     int r = 0;
     while (r < 4) {
         int c = 0;
@@ -288,6 +437,8 @@ void draw_board() {
         }
         r++;
     }
+
+    draw_side_labels();
 }
 
 int main() {
@@ -295,6 +446,7 @@ int main() {
     img.W = 450;
     img.H = 600;
 
+    next_type = rand() % 7;
     spawn_piece();
     double last_fall = get_time();
     double last_soft_drop = get_time();
