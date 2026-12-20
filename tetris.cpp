@@ -75,6 +75,10 @@ int cur_type = 0;
 int cur_x = 3;
 int cur_y = 0;
 
+int score = 0;
+int lines_cleared = 0;
+int level = 1;
+
 void clear_screen(unsigned char r, unsigned char g, unsigned char b) {
     int y = 0;
     while (y < img.H) {
@@ -159,6 +163,54 @@ void spawn_piece() {
     }
 }
 
+void clear_lines() {
+    int cleared_now = 0;
+    int r = ROWS - 1;
+    while (r >= 0) {
+        bool full = true;
+        int c = 0;
+        while (c < COLS) {
+            if (board[r][c] == 0) {
+                full = false;
+            }
+            c++;
+        }
+
+        if (full) {
+            cleared_now++;
+            int move_r = r;
+            while (move_r > 0) {
+                int mc = 0;
+                while (mc < COLS) {
+                    board[move_r][mc] = board[move_r - 1][mc];
+                    mc++;
+                }
+                move_r--;
+            }
+            int tc = 0;
+            while (tc < COLS) {
+                board[0][tc] = 0;
+                tc++;
+            }
+        } else {
+            r--;
+        }
+    }
+
+    if (cleared_now > 0) {
+        int pts = 0;
+        if (cleared_now == 1) pts = 100;
+        else if (cleared_now == 2) pts = 300;
+        else if (cleared_now == 3) pts = 500;
+        else pts = 800;
+
+        score += pts * level;
+        lines_cleared += cleared_now;
+        level = 1 + (lines_cleared / 5);
+        cout << "Lines: " << lines_cleared << " | Score: " << score << " | Level: " << level << endl;
+    }
+}
+
 void lock_piece() {
     int r = 0;
     while (r < 4) {
@@ -175,6 +227,7 @@ void lock_piece() {
         }
         r++;
     }
+    clear_lines();
 }
 
 void rotate_piece() {
@@ -252,16 +305,16 @@ int main() {
         if (is_key_pressed('Q') || is_key_pressed(256)) {
             close_display();
         }
-        if (is_key_pressed(263) || is_key_pressed('A')) { // Left
+        if (is_key_pressed(263) || is_key_pressed('A')) {
             if (is_valid(cur_piece, cur_x - 1, cur_y)) cur_x--;
         }
-        if (is_key_pressed(262) || is_key_pressed('D')) { // Right
+        if (is_key_pressed(262) || is_key_pressed('D')) {
             if (is_valid(cur_piece, cur_x + 1, cur_y)) cur_x++;
         }
-        if (is_key_pressed(265) || is_key_pressed('W')) { // Rotate
+        if (is_key_pressed(265) || is_key_pressed('W')) {
             rotate_piece();
         }
-        if (is_key_down(264) || is_key_down('S')) { // Soft drop
+        if (is_key_down(264) || is_key_down('S')) {
             if (now - last_soft_drop >= 0.05) {
                 if (is_valid(cur_piece, cur_x, cur_y + 1)) {
                     cur_y++;
@@ -270,7 +323,7 @@ int main() {
                 last_soft_drop = now;
             }
         }
-        if (is_key_pressed(32)) { // Space: Hard drop
+        if (is_key_pressed(32)) {
             while (is_valid(cur_piece, cur_x, cur_y + 1)) {
                 cur_y++;
             }
@@ -279,8 +332,10 @@ int main() {
             last_fall = now;
         }
 
-        // Automatic gravity every 0.5 seconds
-        if (now - last_fall >= 0.5) {
+        double fall_delay = 0.5 - (level - 1) * 0.05;
+        if (fall_delay < 0.1) fall_delay = 0.1;
+
+        if (now - last_fall >= fall_delay) {
             if (is_valid(cur_piece, cur_x, cur_y + 1)) {
                 cur_y++;
             } else {
